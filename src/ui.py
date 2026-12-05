@@ -16,7 +16,9 @@ class PacmanUI:
         self.move_delay = 250
         self.screen_width = pygame.display.Info().current_w * 85 // 100
         self.screen_height = pygame.display.Info().current_h * 85 // 100
-        self.screen = pygame.display.set_mode((self.screen_width, self.screen_height))
+        self.screen = pygame.display.set_mode(
+            (self.screen_width, self.screen_height)
+        )
         path = sys.argv[1]
         self.project_root = Path(__file__).parent.parent
         self.pacman_path = (
@@ -28,7 +30,9 @@ class PacmanUI:
         self.heart_path = self.project_root / "src" / "assets" / "heart.png"
         self.pause_path = self.project_root / "src" / "assets" / "pause.jpeg"
         self.main_path = self.project_root / "src" / "assets" / "main.jpeg"
-        self.gameover_path = self.project_root / "src" / "assets" / "gameover.jpg"
+        self.gameover_path = (
+            self.project_root / "src" / "assets" / "gameover.jpg"
+        )
         self.bg_path = self.project_root / "src" / "assets" / "bg.jpeg"
         r_config = read_config(path)
         c_config = remove_comments(r_config)
@@ -83,10 +87,11 @@ class PacmanUI:
             self.pause_img = pygame.image.load(str(self.pause_path))
             self.main_img = pygame.image.load(str(self.main_path))
             self.gameover_img = pygame.image.load(str(self.gameover_path))
-            self.bg_img = pygame.image.load(str(self.bg_path))        
+            self.bg_img = pygame.image.load(str(self.bg_path))
         except FileNotFoundError:
             print("File not Found")
             sys.exit(1)
+        self.name = ""
 
     def rotate(self, image: pygame.Surface, direction: str) -> pygame.Surface:
         img_cords = image.get_width(), image.get_height()
@@ -245,13 +250,24 @@ class PacmanUI:
                             self.last_update = pygame.time.get_ticks()
                             self.prev_pos = None
                             self.wanted_dir = None
-                            self.gum = pygame.Surface((max(self.cell_size // 10, 2), max(self.cell_size // 10, 2)))
+                            self.gum = pygame.Surface(
+                                (
+                                    max(self.cell_size // 10, 2),
+                                    max(self.cell_size // 10, 2),
+                                )
+                            )
                             self.gum.fill((255, 255, 255))
-                            self.supergum = pygame.Surface((max(self.cell_size // 4, 4), max(self.cell_size // 4, 4)))
+                            self.supergum = pygame.Surface(
+                                (
+                                    max(self.cell_size // 4, 4),
+                                    max(self.cell_size // 4, 4),
+                                )
+                            )
                             self.supergum.fill((255, 255, 255))
                             self.ghost_prev_pos = {}
                             self.ghost_draw = []
                             self.pac_draw = tuple()
+                            self.name = ""
                         elif self.state == "QUIT":
                             self.running = False
                     elif event.key == pygame.K_UP:
@@ -280,6 +296,18 @@ class PacmanUI:
                         self.selected = (self.selected - 1) % 2
                     elif event.key == pygame.K_DOWN:
                         self.selected = (self.selected + 1) % 2
+                elif self.state in ["GAME_OVER", "VICTORY"]:
+                    if event.key == pygame.K_BACKSPACE:
+                        self.name = self.name[:-1]
+                    elif event.key == pygame.K_RETURN:
+                        if not self.name:
+                            self.name = "PLAYER"
+                        self.game.high_scores.add_score(self.name, self.game.player.score)
+                        self.game.high_scores.save()
+                        self.state = "MAIN_MENU"
+                    else:
+                        if event.unicode.isalnum() and len(self.name) < 10:
+                            self.name += event.unicode
 
     def draw_game(self) -> None:
         self.ghost_draw = []
@@ -329,12 +357,8 @@ class PacmanUI:
                 draw_x = ghost_x
                 draw_y = ghost_y
             else:
-                draw_x = (
-                    g_prev_pos[0] + (ghost_x - g_prev_pos[0]) * progress
-                )
-                draw_y = (
-                    g_prev_pos[1] + (ghost_y - g_prev_pos[1]) * progress
-                )
+                draw_x = g_prev_pos[0] + (ghost_x - g_prev_pos[0]) * progress
+                draw_y = g_prev_pos[1] + (ghost_y - g_prev_pos[1]) * progress
             if (
                 ghost.eaten_time
                 and pygame.time.get_ticks() - ghost.eaten_time
@@ -402,9 +426,7 @@ class PacmanUI:
         self.screen.blit(
             self.heart_img,
             (
-                self.maze_left_edge
-                + score_surface.get_width()
-                + gap,
+                self.maze_left_edge + score_surface.get_width() + gap,
                 (self.hud_height - self.heart_img.get_height()) // 2,
             ),
         )
@@ -421,9 +443,7 @@ class PacmanUI:
         time_left = max(
             self.config.level_max_time
             - (
-                time.monotonic()
-                - self.game.start_time
-                - self.game.paused_time
+                time.monotonic() - self.game.start_time - self.game.paused_time
             ),
             0,
         )
@@ -433,7 +453,8 @@ class PacmanUI:
         self.screen.blit(
             time_surface,
             (
-                (self.maze_left_edge + self.maze_width) - time_surface.get_width(),
+                (self.maze_left_edge + self.maze_width)
+                - time_surface.get_width(),
                 (self.hud_height - time_surface.get_height()) // 2,
             ),
         )
@@ -455,7 +476,9 @@ class PacmanUI:
                 )
                 option_surf = self.font.render(option, True, color)
                 menu_x = (self.screen_width - option_surf.get_width()) // 2
-                menu_y = (self.screen_height - title_height) // 2.6 + (index + 1) * (title_height + 15)
+                menu_y = (self.screen_height - title_height) // 2.6 + (
+                    index + 1
+                ) * (title_height + 15)
                 self.screen.blit(option_surf, (menu_x, menu_y))
         elif self.state == "PLAYING":
             self.draw_game()
@@ -463,15 +486,33 @@ class PacmanUI:
             self.screen.blit(self.pause_img, (0, 0))
             pause_menu = ["RESUME THE GAME", "QUIT TO MAIN MENU"]
             title_surface = self.font.render("PAUSE MENU", True, (255, 255, 0))
-            self.screen.blit(title_surface, ((self.screen_width - title_surface.get_width()) // 2, self.hud_height + self.screen_height // 4))
+            self.screen.blit(
+                title_surface,
+                (
+                    (self.screen_width - title_surface.get_width()) // 2,
+                    self.hud_height + self.screen_height // 4,
+                ),
+            )
             for idx, option in enumerate(pause_menu):
-                color = (0, 255, 100) if idx == self.selected else (255, 255, 255)
+                color = (
+                    (0, 255, 100) if idx == self.selected else (255, 255, 255)
+                )
                 option_surface = self.font.render(option, True, color)
-                self.screen.blit(option_surface, ((self.screen_width - option_surface.get_width()) // 2, self.hud_height + self.screen_height // 2.5 + idx * (title_surface.get_height() + 25)))
+                self.screen.blit(
+                    option_surface,
+                    (
+                        (self.screen_width - option_surface.get_width()) // 2,
+                        self.hud_height
+                        + self.screen_height // 2.5
+                        + idx * (title_surface.get_height() + 25),
+                    ),
+                )
         elif self.state == "HIGHSCORES":
             self.screen.fill((0, 255, 0))
         elif self.state == "GAME_OVER":
             self.screen.blit(self.gameover_img, (0, 0))
+            text_surface = self.font.render(f"ENTER YOUR NAME: {self.name}_", True, (255, 255, 255))
+            self.screen.blit(text_surface, ((self.screen_width - text_surface.get_width()) // 2, self.screen_height // 3))
         pygame.display.flip()
 
     def run(self) -> None:
@@ -499,8 +540,10 @@ class PacmanUI:
                     self.last_update = current
                     if self.game.game_over:
                         self.state = "GAME_OVER"
+                        self.name = ""
                     elif self.game.level_won:
                         self.state = "VICTORY"
+                        self.name = ""
             self.render()
             if self.state == "PLAYING" and self.game:
                 collision_check = []
