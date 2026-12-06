@@ -6,7 +6,6 @@ from src.highscore import HighScore
 
 import time
 import random
-import math
 
 
 class Game:
@@ -27,7 +26,7 @@ class Game:
         self.ghost_move_delay = 0.25
         self.ghost_detect_range = 5
         self.player_eaten = False
-        self.ghost_speed = 0.8   # fraction of Pac-Man's speed
+        self.ghost_speed = 0.8  # fraction of Pac-Man's speed
         self.ghost_accum = 0.0
 
     def start_level(self, lives: int, score: int, new_seed: int) -> None:
@@ -224,4 +223,3 @@ class Game:
             self.next_level()
         else:
             self.check_timeout()
-
