@@ -52,6 +52,14 @@ To prevent circular dependencies, the codebase is strictly separated into a Mode
 * **The View & Controller (`ui.py`):** The Pygame frontend interface. It captures hardware inputs (keyboard/mouse) via the OS event pump, routes them through a Finite State Machine (`MAIN_MENU`, `PLAYING`, `PAUSED`), modifies the Model's state, and rasterizes the screen based on the Model's data variables.
 
 ## Project Management
-This project was managed using an agile approach. 
-* We tracked our progress, milestones, and assigned tasks using <YOUR_TOOL_HERE (e.g., a Trello Kanban board / GitHub Projects)>.
-* A detailed breakdown of our timeline, risk analysis, and acceptance testing plan can be found in our dedicated project management directory: [Link to your internal directory, e.g., `./project_management/`].
+
+We are a team of two, **Thunderstorm1v9** and **ANOUAR99**, and we built
+this project over about seven weeks (Oct 15 → Dec 6).
+
+- **Workflow:** we both pushed directly to a shared `main` branch, in small, frequent commits so each step stayed easy to test and roll back.
+- **Syncing:** when our work diverged, we pulled and merged `main` before pushing again.
+- **Milestones:** we built the game in stages, with a playable beta before the final polish and fixes.
+- **Roles:** **Thunderstorm1v9** built the UI and the packaging; **ANOUAR99** built the game logic, maze, ghosts, player, config and highscores.
+
+Our planning notes, task lists and progress tracking are in the
+[project management directory](./project_management/).
