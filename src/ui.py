@@ -31,6 +31,7 @@ class PacmanUI:
         self.gameover_path = (
             self.project_root / "src" / "assets" / "gameover.jpg"
         )
+        self.font_path = self.project_root / "src" / "assets" / "ARCADE_N.TTF"
         self.bg_path = self.project_root / "src" / "assets" / "bg.jpeg"
         self.cherry_path = self.project_root / "src" / "assets" / "cherry.png"
         r_config = read_config(path)
@@ -44,8 +45,8 @@ class PacmanUI:
         self.grid: list | None = None
         self.running = True
         self.state = "MAIN_MENU"
-        self.font = pygame.font.Font(None, self.screen_height // 16)
-        self.small_font = pygame.font.Font(None, self.screen_height // 21)
+        self.font = pygame.font.Font(self.font_path, self.screen_height // 30)
+        self.small_font = pygame.font.Font(self.font_path, self.screen_height // 40)
         self.maze_width = None
         self.maze_height = None
         self.maze_left_edge = None
@@ -377,7 +378,7 @@ class PacmanUI:
                         self.game.high_scores.save()
                         self.state = "MAIN_MENU"
                     else:
-                        if event.unicode.isalnum() and len(self.name) < 7:
+                        if event.unicode.isalnum() and len(self.name) < 10:
                             self.name += event.unicode.upper()
 
     def draw_game(self) -> None:
@@ -566,7 +567,7 @@ class PacmanUI:
                             )
                             // 2,
                             (self.screen_height - title_height) // 2.6
-                            + (index + 1) * (title_height + 15) - 10,
+                            + (index + 1) * (title_height + 15) - 15,
                         ),
                     )
                 else:
@@ -691,7 +692,7 @@ class PacmanUI:
         elif self.state in ["GAME_OVER", "VICTORY"]:
             if self.state == "GAME_OVER":
                 self.screen.blit(self.gameover_img, (0, 0))
-                pos = self.screen_height // 3
+                pos = self.screen_height // 3.4
             else:
                 self.screen.blit(self.bg_img, (0, 0))
                 victory_surf = self.font.render("VICTORY", True, (0, 125, 125))
@@ -718,14 +719,14 @@ class PacmanUI:
             )
             self.screen.blit(
                 score_surf,
-                ((self.screen_width - score_surf.get_width()) // 1.35, pos),
+                ((self.screen_width - score_surf.get_width()) // 2, pos),
             )
             text_surface = self.font.render(
                 f"ENTER YOUR NAME: {self.name}_", True, (255, 255, 255)
             )
             self.screen.blit(
                 text_surface,
-                ((self.screen_width - text_surface.get_width()) // 3.2, pos),
+                ((self.screen_width - text_surface.get_width()) // 2, pos + score_surf.get_height() * 2),
             )
         pygame.display.flip()
 
@@ -776,7 +777,7 @@ class PacmanUI:
                     )
                     collision_check.append(touching)
                 self.game.handle_collisions(collision_check)
-                if self.game.player.lives > self.known_lives:
+                if self.game.player.lives < self.known_lives:
                     self.wanted_dir = None
                     self.prev_pos = None
                 self.known_lives = self.game.player.lives
