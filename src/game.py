@@ -20,7 +20,6 @@ class Game:
         self.level = 1
         self.frightened_start: float | None = None
         self.frightened_duration = 10
-        self.score_saved = False
         self.high_scores = HighScore(config.highscore_filename)
         self.high_scores.load()
         self.ghost_respawn_delay = 5
@@ -174,10 +173,6 @@ class Game:
         """Update the game state."""
         current_time = time.monotonic()
         if self.game_over:
-            if not self.score_saved:
-                self.high_scores.add_score("player", self.player.score)
-                self.high_scores.save()
-                self.score_saved = True
             return
 
         if self.queued_direction is not None:
@@ -230,7 +225,3 @@ class Game:
         else:
             self.check_timeout()
 
-        if self.game_over and not self.score_saved:
-            self.high_scores.add_score("player", self.player.score)
-            self.high_scores.save()
-            self.score_saved = True

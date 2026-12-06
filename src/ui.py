@@ -1,5 +1,6 @@
 import pygame
 import sys
+from .highscore import HighScore
 from .config import Config, read_config, remove_comments, parse_config
 from .game import Game
 from pathlib import Path
@@ -21,9 +22,6 @@ class PacmanUI:
         )
         path = sys.argv[1]
         self.project_root = Path(__file__).parent.parent
-        self.pacman_path = (
-            self.project_root / "src" / "assets" / "pacman_wide.png"
-        )
         self.fg_path = self.project_root / "src" / "assets" / "f_ghost.png"
         self.w_fg_path = self.project_root / "src" / "assets" / "w_ghost.png"
         self.eyes_path = self.project_root / "src" / "assets" / "eyes.png"
@@ -92,6 +90,29 @@ class PacmanUI:
             print("File not Found")
             sys.exit(1)
         self.name = ""
+        self.highscores = None
+        self.drawn_level = 0
+        self.instructions = [
+            "MOVE: ARROW KEYS OR WASD",
+            "EAT ALL THE DOTS",
+            "SUPER DOTS MAKE GHOSTS EDIBLE",
+            "BEAT THE TIMER",
+            "OR",
+            "IT'S GAME OVER",
+        ]
+        self.animations = [
+            "wide",
+            "very",
+            "open",
+            "quite",
+            "halopen",
+            "half",
+            "partly",
+            "almost",
+            "sliver",
+            "closed",
+        ]
+        self.cheat_on = False
 
     def rotate(self, image: pygame.Surface, direction: str) -> pygame.Surface:
         img_cords = image.get_width(), image.get_height()
@@ -193,16 +214,33 @@ class PacmanUI:
                                 // 2
                             )
                             try:
-                                pacman = self.shrink(
-                                    pygame.image.load(
-                                        str(self.pacman_path)
-                                    ).convert_alpha(),
-                                    self.cell_size,
-                                )
-                                for direction in self.directions:
-                                    self.pacman_imgs[direction] = self.rotate(
-                                        pacman, direction
+                                pac_imgs = []
+                                for animation in self.animations:
+                                    pacman_path = (
+                                        self.project_root
+                                        / "src"
+                                        / "assets"
+                                        / f"pacman_{animation}.png"
                                     )
+                                    pacman_path = (
+                                        self.project_root
+                                        / "src"
+                                        / "assets"
+                                        / f"pacman_{animation}.png"
+                                    )
+                                    pac_imgs.append(self.shrink(
+                                        pygame.image.load(
+                                            str(pacman_path)
+                                        ).convert_alpha(),
+                                        self.cell_size,
+                                    ))
+                                pac_imgs.extend(pac_imgs[-2:0:-1])
+                                for direction in self.directions:
+                                    self.pacman_imgs[direction] = []
+                                    for pac_img in pac_imgs:
+                                        self.pacman_imgs[direction].append(
+                                            self.rotate(pac_img, direction)
+                                        )
                                 for color in self.ghost_colors:
                                     self.ghost_imgs[color] = {}
                                     for direction in self.directions:
@@ -244,6 +282,7 @@ class PacmanUI:
                                     ).convert_alpha(),
                                     self.hud_height * 7 // 10,
                                 )
+
                             except (FileNotFoundError, pygame.error) as e:
                                 print(f" Missing asset: {e}")
                                 sys.exit(1)
@@ -268,8 +307,14 @@ class PacmanUI:
                             self.ghost_draw = []
                             self.pac_draw = tuple()
                             self.name = ""
+                            self.drawn_level = self.game.level
                         elif self.state == "QUIT":
                             self.running = False
+                        elif self.state == "HIGHSCORES":
+                            self.highscores = HighScore(
+                                self.config.highscore_filename
+                            )
+                            self.highscores.load()
                     elif event.key == pygame.K_UP:
                         self.selected = (self.selected - 1) % menu_len
                     elif event.key == pygame.K_DOWN:
@@ -283,6 +328,16 @@ class PacmanUI:
                         self.wanted_dir = "W"
                     elif event.key in (pygame.K_RIGHT, pygame.K_d):
                         self.wanted_dir = "E"
+                    elif event.key == pygame.K_c:
+                        self.cheat_on = not self.cheat_on
+                    if self.cheat_on:
+                        if event.key == pygame.K_g:
+                            self.game.god_mode = not self.game.god_mode
+                        elif event.key == pygame.K_n:
+                            self.game.maze.pacgums.clear()
+                            self.game.maze.super_pacgums.clear()
+                        elif event.key == pygame.K_l:
+                            self.game.player.lives += 1
                 elif self.state == "PAUSED":
                     if event.key == pygame.K_RETURN:
                         if self.selected == 0:
@@ -302,12 +357,14 @@ class PacmanUI:
                     elif event.key == pygame.K_RETURN:
                         if not self.name:
                             self.name = "PLAYER"
-                        self.game.high_scores.add_score(self.name, self.game.player.score)
+                        self.game.high_scores.add_score(
+                            self.name, self.game.player.score
+                        )
                         self.game.high_scores.save()
                         self.state = "MAIN_MENU"
                     else:
-                        if event.unicode.isalnum() and len(self.name) < 10:
-                            self.name += event.unicode
+                        if event.unicode.isalnum() and len(self.name) < 7:
+                            self.name += event.unicode.upper()
 
     def draw_game(self) -> None:
         self.ghost_draw = []
@@ -359,14 +416,23 @@ class PacmanUI:
             else:
                 draw_x = g_prev_pos[0] + (ghost_x - g_prev_pos[0]) * progress
                 draw_y = g_prev_pos[1] + (ghost_y - g_prev_pos[1]) * progress
-            if (
-                ghost.eaten_time
-                and pygame.time.get_ticks() - ghost.eaten_time
-                <= self.game.ghost_respawn_delay
-            ):
+            if ghost.eaten_time is not None:
                 ghost_img = self.eyes_img
+                draw_x = ghost.start_x * self.cell_size + self.maze_left_edge
+                draw_y = ghost.start_y * self.cell_size + self.maze_top_edge
             elif ghost.frightened:
-                ghost_img = self.fg_img
+                time_left = (
+                    self.game.frightened_duration
+                    + self.game.frightened_start
+                    - time.monotonic()
+                )
+                if (
+                    time_left <= 3
+                    and (pygame.time.get_ticks() // 200) % 2 == 0
+                ):
+                    ghost_img = self.w_fg_img
+                else:
+                    ghost_img = self.fg_img
             else:
                 ghost_img = imgs.get(ghost.direction, imgs["E"])
             self.ghost_draw.append((draw_x, draw_y))
@@ -394,11 +460,15 @@ class PacmanUI:
                 self.prev_pos[1]
                 + (self.player_y - self.prev_pos[1]) * progress
             )
-        pac_image = self.pacman_imgs.get(
+        pac_images = self.pacman_imgs.get(
             self.game.player.direction, self.pacman_imgs["E"]
         )
+        if self.prev_pos == (self.player_x, self.player_y):
+            frame_index = 0
+        else:
+            frame_index = (pygame.time.get_ticks() // 15) % len(pac_images)
         self.pac_draw = draw_x, draw_y
-        self.screen.blit(pac_image, (int(draw_x), int(draw_y)))
+        self.screen.blit(pac_images[frame_index], (int(draw_x), int(draw_y)))
         score_surface = self.small_font.render(
             f"SCORE: {self.game.player.score}", True, (255, 255, 255)
         )
@@ -507,12 +577,110 @@ class PacmanUI:
                         + idx * (title_surface.get_height() + 25),
                     ),
                 )
-        elif self.state == "HIGHSCORES":
-            self.screen.fill((0, 255, 0))
-        elif self.state == "GAME_OVER":
-            self.screen.blit(self.gameover_img, (0, 0))
-            text_surface = self.font.render(f"ENTER YOUR NAME: {self.name}_", True, (255, 255, 255))
-            self.screen.blit(text_surface, ((self.screen_width - text_surface.get_width()) // 2, self.screen_height // 3))
+        elif self.state in ["HIGHSCORES", "INSTRUCTIONS"]:
+            self.screen.blit(self.bg_img, (0, 0))
+            if self.state == "HIGHSCORES":
+                title_txt = "HIGHSCORES"
+                if not self.highscores.scores:
+                    text_surf = self.font.render(
+                        "No highscores yet!", True, (255, 255, 255)
+                    )
+                    self.screen.blit(
+                        text_surf,
+                        (
+                            (self.screen_width - text_surf.get_width()) // 2,
+                            self.screen_height // 3.5,
+                        ),
+                    )
+                else:
+                    for idx, score in enumerate(
+                        self.highscores.scores, start=1
+                    ):
+                        score_surf = self.small_font.render(
+                            f"{score.name.upper()} - {score.score}",
+                            True,
+                            (255, 255, 255),
+                        )
+                        self.screen.blit(
+                            score_surf,
+                            (
+                                (self.screen_width - score_surf.get_width())
+                                // 2,
+                                self.screen_height // 4
+                                + idx * score_surf.get_height() * 5 // 4,
+                            ),
+                        )
+            elif self.state == "INSTRUCTIONS":
+                title_txt = "INSTRUCTIONS"
+                for idx, instruction in enumerate(self.instructions):
+                    txt_surf = self.small_font.render(
+                        instruction, True, (255, 255, 255)
+                    )
+                    self.screen.blit(
+                        txt_surf,
+                        (
+                            (self.screen_width - txt_surf.get_width()) // 2,
+                            self.screen_height // 3
+                            + idx * txt_surf.get_height() * 3 // 2,
+                        ),
+                    )
+            title_surf = self.font.render(title_txt, True, (255, 0, 255))
+            self.screen.blit(
+                title_surf,
+                (
+                    (self.screen_width - title_surf.get_width()) // 2,
+                    self.screen_height // 5,
+                ),
+            )
+            esc_surf = self.font.render(
+                "PRESS ESC TO RETURN", True, (255, 255, 0)
+            )
+            self.screen.blit(
+                esc_surf,
+                (
+                    (self.screen_width - esc_surf.get_width()) // 2,
+                    self.screen_height // 1.4,
+                ),
+            )
+        elif self.state in ["GAME_OVER", "VICTORY"]:
+            if self.state == "GAME_OVER":
+                self.screen.blit(self.gameover_img, (0, 0))
+                pos = self.screen_height // 3
+            else:
+                self.screen.blit(self.bg_img, (0, 0))
+                victory_surf = self.font.render("VICTORY", True, (0, 125, 125))
+                self.screen.blit(
+                    victory_surf,
+                    (
+                        (self.screen_width - victory_surf.get_width()) // 2,
+                        self.screen_height // 3,
+                    ),
+                )
+                pos = self.screen_height // 2
+                enter_surf = self.small_font.render(
+                    "PRESS ENTER TO SAVE", True, (255, 255, 0)
+                )
+                self.screen.blit(
+                    enter_surf,
+                    (
+                        (self.screen_width - enter_surf.get_width()) // 2,
+                        self.screen_height // 1.7,
+                    ),
+                )
+            score_surf = self.font.render(
+                f"FINAL SCORE: {self.game.player.score}", True, (255, 255, 255)
+            )
+            self.screen.blit(
+                score_surf,
+                ((self.screen_width - score_surf.get_width()) // 1.35, pos),
+            )
+            text_surface = self.font.render(
+                f"ENTER YOUR NAME: {self.name}_", True, (255, 255, 255)
+            )
+            self.screen.blit(
+                text_surface,
+                ((self.screen_width - text_surface.get_width()) // 3.2, pos),
+            )
         pygame.display.flip()
 
     def run(self) -> None:
@@ -537,6 +705,13 @@ class PacmanUI:
                     ):
                         self.game.player.direction = self.wanted_dir
                     self.game.update()
+                    if self.game.level != self.drawn_level:
+                        self.grid = self.game.maze.grid
+                        self.draw_maze()
+                        self.prev_pos = None
+                        self.ghost_prev_pos = {}
+                        self.wanted_dir = None
+                        self.drawn_level = self.game.level
                     self.last_update = current
                     if self.game.game_over:
                         self.state = "GAME_OVER"
