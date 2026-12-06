@@ -127,7 +127,7 @@ class Game:
             if result == "ghost_defeated":
                 self.player.score += self.config.points_per_ghost
 
-            elif result == "player_hit" and not self.player.god_mode:
+            elif result == "player_hit" and not self.player.good_mode:
                 player_hit = True
 
         if player_hit:
