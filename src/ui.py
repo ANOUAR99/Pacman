@@ -37,6 +37,7 @@ class PacmanUI:
         self.bg_path = self.project_root / "src" / "assets" / "bg.jpeg"
         self.cherry_path = self.project_root / "src" / "assets" / "cherry.png"
         self.dpc_path = self.project_root / "src" / "assets" / "demon_mode.png"
+        self.dot_path = self.project_root / "src" / "assets" / "dot.png"
         r_config = read_config(path)
         c_config = remove_comments(r_config)
         config = parse_config(c_config)
@@ -304,6 +305,18 @@ class PacmanUI:
                                     ).convert_alpha(),
                                     self.cell_size,
                                 )
+                                self.gum = self.shrink(
+                                    pygame.image.load(
+                                        str(self.dot_path)
+                                    ).convert_alpha(),
+                                    self.cell_size // 5,
+                                )
+                                self.supergum = self.shrink(
+                                    pygame.image.load(
+                                        str(self.dot_path)
+                                    ).convert_alpha(),
+                                    self.cell_size // 2,
+                                )
 
                             except (FileNotFoundError, pygame.error) as e:
                                 print(f" Missing asset: {e}")
@@ -312,20 +325,6 @@ class PacmanUI:
                             self.last_ghost_update = pygame.time.get_ticks()
                             self.prev_pos = None
                             self.wanted_dir = None
-                            self.gum = pygame.surface.Surface(
-                                (
-                                    max(self.cell_size // 10, 2),
-                                    max(self.cell_size // 10, 2),
-                                )
-                            )
-                            self.gum.fill((255, 255, 255))
-                            self.supergum = pygame.surface.Surface(
-                                (
-                                    max(self.cell_size // 4, 4),
-                                    max(self.cell_size // 4, 4),
-                                )
-                            )
-                            self.supergum.fill((255, 255, 255))
                             self.ghost_prev_pos = {}
                             self.ghost_draw = []
                             self.pac_draw = (0.0, 0.0)
@@ -357,9 +356,10 @@ class PacmanUI:
                         self.cheat_on = not self.cheat_on
                     if self.cheat_on:
                         if event.key == pygame.K_g:
-                            self.game.player.good_mode = (
-                                not self.game.player.good_mode
-                            )
+                            if not self.demon_on:
+                                self.game.player.good_mode = (
+                                    not self.game.player.good_mode
+                                )
                         elif event.key == pygame.K_n:
                             self.game.maze.pacgums.clear()
                             self.game.maze.super_pacgums.clear()
@@ -442,7 +442,8 @@ class PacmanUI:
                 + y * self.cell_size
                 + (self.cell_size - self.supergum.get_height()) // 2
             )
-            self.screen.blit(self.supergum, (supergum_x, supergum_y))
+            if (pygame.time.get_ticks() // 250) % 2 == 0:
+                self.screen.blit(self.supergum, (supergum_x, supergum_y))
         for idx, ghost in enumerate(self.game.ghosts):
             ghost_x = self.maze_left_edge + ghost.x * self.cell_size
             ghost_y = self.maze_top_edge + ghost.y * self.cell_size
