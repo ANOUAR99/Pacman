@@ -26,8 +26,6 @@ class Game:
         self.ghost_move_delay = 0.25
         self.ghost_detect_range = 5
         self.player_eaten = False
-        self.ghost_speed = 0.8  # fraction of Pac-Man's speed
-        self.ghost_accum = 0.0
 
     def start_level(self, lives: int, score: int, new_seed: int) -> None:
         """Initialize the current level."""
@@ -70,6 +68,8 @@ class Game:
     def next_level(self) -> None:
         """Start the next level while preserving lives and score."""
         self.level += 1
+        if self.level > 10:
+            return
         self.level_won = False
         seed = random.randint(43, 1000)
 
@@ -168,6 +168,20 @@ class Game:
         if elapsed >= self.config.level_max_time:
             self.game_over = True
 
+    def move_ghosts(self) -> None:
+        for ghost in self.ghosts:
+            if ghost.eaten_time is not None:
+                continue
+            if ghost.frightened:
+                ghost.wander(self.maze)
+            else:
+                ghost.chase(
+                    self.maze,
+                    self.player.x,
+                    self.player.y,
+                    self.ghost_detect_range,
+                )
+
     def update(self) -> None:
         """Update the game state."""
         current_time = time.monotonic()
@@ -188,22 +202,6 @@ class Game:
                 for ghost in self.ghosts:
                     ghost.recover()
                 self.frightened_start = None
-
-        self.ghost_accum += self.ghost_speed
-        if self.ghost_accum >= 1.0:
-            self.ghost_accum -= 1.0
-            for ghost in self.ghosts:
-                if ghost.eaten_time is not None:
-                    continue
-                if ghost.frightened:
-                    ghost.wander(self.maze)
-                else:
-                    ghost.chase(
-                        self.maze,
-                        self.player.x,
-                        self.player.y,
-                        self.ghost_detect_range,
-                    )
 
         for ghost in self.ghosts:
             if (
