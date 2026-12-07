@@ -63,4 +63,4 @@ fclean: clean
 
 re: fclean all
 
-.PHONY: all install run package debug clean lint lint-strict fclean re
+.PHONY: all install run package debug clean lint fclean re
