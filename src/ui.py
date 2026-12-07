@@ -36,6 +36,7 @@ class PacmanUI:
         self.font_path = self.project_root / "src" / "assets" / "ARCADE_N.TTF"
         self.bg_path = self.project_root / "src" / "assets" / "bg.jpeg"
         self.cherry_path = self.project_root / "src" / "assets" / "cherry.png"
+        self.dpc_path = self.project_root / "src" / "assets" / "demon_mode.png"
         r_config = read_config(path)
         c_config = remove_comments(r_config)
         config = parse_config(c_config)
@@ -90,7 +91,6 @@ class PacmanUI:
         self.w_fg_img: pygame.surface.Surface = pygame.surface.Surface((1, 1))
         self.pac_draw: tuple[float, float] = (0.0, 0.0)
         self.ghost_draw: list[tuple[float, float]] = []
-        self.heart_img: pygame.surface.Surface = pygame.surface.Surface((1, 1))
         try:
             self.pause_img = pygame.image.load(str(self.pause_path))
             self.main_img = pygame.image.load(str(self.main_path))
@@ -110,7 +110,7 @@ class PacmanUI:
             "MOVE: ARROW KEYS OR WASD",
             "EAT ALL THE DOTS",
             "SUPER DOTS MAKE GHOSTS EDIBLE",
-            "C: CHEAT MODE (G, N, L)",
+            "C: CHEAT MODE (G, N, L, X)",
             "BEAT THE TIMER",
             "OR",
             "IT'S GAME OVER",
@@ -129,6 +129,8 @@ class PacmanUI:
         ]
         self.cheat_on = False
         self.known_lives = 0
+        self.demon_on = False
+        self.demon_range = 5 * self.cell_size
 
     def rotate(
         self, image: pygame.surface.Surface, direction: str
@@ -296,11 +298,11 @@ class PacmanUI:
                                     ).convert_alpha(),
                                     self.cell_size,
                                 )
-                                self.heart_img = self.shrink(
+                                self.demon_img = self.shrink(
                                     pygame.image.load(
-                                        str(self.heart_path)
+                                        str(self.dpc_path)
                                     ).convert_alpha(),
-                                    self.hud_height * 7 // 10,
+                                    self.cell_size,
                                 )
 
                             except (FileNotFoundError, pygame.error) as e:
@@ -363,8 +365,13 @@ class PacmanUI:
                             self.game.maze.super_pacgums.clear()
                         elif event.key == pygame.K_l:
                             self.game.player.lives += 1
+                        elif event.key == pygame.K_x:
+                            self.demon_on = not self.demon_on
+                            if self.game.player.good_mode and self.demon_on:
+                                self.game.player.good_mode = False
                     else:
                         self.game.player.good_mode = False
+                        self.demon_on = False
                 elif self.state == "PAUSED":
                     assert self.game is not None
                     if event.key == pygame.K_RETURN:
@@ -459,19 +466,21 @@ class PacmanUI:
                 draw_x = ghost.start_x * self.cell_size + self.maze_left_edge
                 draw_y = ghost.start_y * self.cell_size + self.maze_top_edge
             elif ghost.frightened:
-                assert self.game.frightened_start is not None
-                time_left = (
-                    self.game.frightened_duration
-                    + self.game.frightened_start
-                    - time.monotonic()
-                )
-                if (
-                    time_left <= 3
-                    and (pygame.time.get_ticks() // 200) % 2 == 0
-                ):
-                    ghost_img = self.w_fg_img
-                else:
+                if not self.game.frightened_start:
                     ghost_img = self.fg_img
+                else:
+                    time_left = (
+                        self.game.frightened_duration
+                        + self.game.frightened_start
+                        - time.monotonic()
+                    )
+                    if (
+                        time_left <= 3
+                        and (pygame.time.get_ticks() // 200) % 2 == 0
+                    ):
+                        ghost_img = self.w_fg_img
+                    else:
+                        ghost_img = self.fg_img
             else:
                 ghost_img = imgs.get(ghost.direction, imgs["E"])
             self.ghost_draw.append((draw_x, draw_y))
@@ -507,7 +516,11 @@ class PacmanUI:
         else:
             frame_index = (pygame.time.get_ticks() // 15) % len(pac_images)
         self.pac_draw = draw_x, draw_y
-        self.screen.blit(pac_images[frame_index], (int(draw_x), int(draw_y)))
+        if self.demon_on:
+            pac = self.demon_img
+        else:
+            pac = pac_images[frame_index]
+        self.screen.blit(pac, (int(draw_x), int(draw_y)))
         score_surface = self.small_font.render(
             f"SCORE: {self.game.player.score}", True, (255, 255, 255)
         )
@@ -529,26 +542,24 @@ class PacmanUI:
             ),
         )
         lives_surface = self.small_font.render(
-            f"{self.game.player.lives}", True, (255, 255, 255)
+            f"PACS LEFT:{self.game.player.lives}", True, (255, 255, 255)
         )
-        gap = self.screen_width // 20
-        self.screen.blit(
-            self.heart_img,
-            (
-                self.maze_left_edge + score_surface.get_width() + gap,
-                (self.hud_height - self.heart_img.get_height()) // 2,
-            ),
-        )
+        gap = self.screen_width // 40
         self.screen.blit(
             lives_surface,
             (
-                self.maze_left_edge
-                + score_surface.get_width()
-                + gap * 9 // 8
-                + self.heart_img.get_width(),
-                (self.hud_height - lives_surface.get_height()) // 2,
+                gap * 1 // 2,
+                (self.hud_height),
             ),
         )
+        pac_lives = (
+            self.game.player.lives if self.game.player.lives < 10 else 10
+        )
+        for i in range(pac_lives):
+            self.screen.blit(
+                self.pacman_imgs["E"][0],
+                (gap, self.screen_height // 8 + i * self.cell_size * 5 // 4),
+            )
         time_left = max(
             self.config.level_max_time
             - (
@@ -628,6 +639,18 @@ class PacmanUI:
                             self.screen_height // 2,
                         ),
                     )
+                if self.demon_on:
+                    demon_surf = self.small_font.render(
+                        "DEMON MODE", True, (177, 156, 217)
+                    )
+                    self.screen.blit(
+                        demon_surf,
+                        (
+                            self.screen_width
+                            - demon_surf.get_width() * 5 // 4,
+                            self.screen_height // 2,
+                        ),
+                    )
         elif self.state == "PAUSED":
             self.screen.blit(self.pause_img, (0, 0))
             pause_menu = ["RESUME THE GAME", "QUIT TO MAIN MENU"]
@@ -684,7 +707,7 @@ class PacmanUI:
                                 (self.screen_width - score_surf.get_width())
                                 // 2,
                                 self.screen_height // 4
-                                + idx * score_surf.get_height() *  3 // 2,
+                                + idx * score_surf.get_height() * 3 // 2,
                             ),
                         )
             elif self.state == "INSTRUCTIONS":
@@ -726,7 +749,9 @@ class PacmanUI:
                 pos = self.screen_height // 3.4
             else:
                 self.screen.blit(self.bg_img, (0, 0))
-                victory_surf = self.bfont.render("VICTORY", True, (0, 125, 200))
+                victory_surf = self.bfont.render(
+                    "VICTORY", True, (0, 125, 200)
+                )
                 self.screen.blit(
                     victory_surf,
                     (
@@ -801,6 +826,17 @@ class PacmanUI:
                         )
                         ghost_y = self.maze_top_edge + ghost.y * self.cell_size
                         self.ghost_prev_pos[idx] = ghost_x, ghost_y
+                        if not ghost.eaten_time:
+                            if (
+                                self.demon_on
+                                and abs(ghost_x - self.player_x)
+                                < self.demon_range
+                                and abs(ghost_y - self.player_y)
+                                < self.demon_range
+                            ):
+                                ghost.frighten()
+                            elif not self.game.frightened_start:
+                                ghost.recover()
                     self.game.move_ghosts()
                     self.last_ghost_update = current
             self.render()
@@ -817,6 +853,14 @@ class PacmanUI:
                 if self.game.player.lives < self.known_lives:
                     self.wanted_dir = None
                     self.prev_pos = None
+                    for idx, ghost in enumerate(self.game.ghosts):
+                        ghost.reset_position()
+                        self.ghost_prev_pos[idx] = (
+                            self.maze_left_edge
+                            + ghost.start_x * self.cell_size,
+                            self.maze_top_edge
+                            + ghost.start_y * self.cell_size,
+                        )
                 self.known_lives = self.game.player.lives
         pygame.quit()
 
