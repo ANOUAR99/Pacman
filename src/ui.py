@@ -790,6 +790,23 @@ class PacmanUI:
             )
         pygame.display.flip()
 
+    def apply_demon_fear(self) -> None:
+        assert self.game is not None
+        for ghost in self.game.ghosts:
+            ghost_x = self.maze_left_edge + ghost.x * self.cell_size
+            ghost_y = self.maze_top_edge + ghost.y * self.cell_size
+            if not ghost.eaten_time:
+                if (
+                    self.demon_on
+                    and abs(ghost_x - self.player_x)
+                    < self.demon_range
+                    and abs(ghost_y - self.player_y)
+                    < self.demon_range
+                ):
+                    ghost.frighten()
+                elif not self.game.frightened_start:
+                    ghost.recover()
+
     def run(self) -> None:
         while self.running:
             self.handle_events()
@@ -827,21 +844,11 @@ class PacmanUI:
                         )
                         ghost_y = self.maze_top_edge + ghost.y * self.cell_size
                         self.ghost_prev_pos[idx] = ghost_x, ghost_y
-                        if not ghost.eaten_time:
-                            if (
-                                self.demon_on
-                                and abs(ghost_x - self.player_x)
-                                < self.demon_range
-                                and abs(ghost_y - self.player_y)
-                                < self.demon_range
-                            ):
-                                ghost.frighten()
-                            elif not self.game.frightened_start:
-                                ghost.recover()
                     self.game.move_ghosts()
                     self.last_ghost_update = current
             self.render()
             if self.state == "PLAYING" and self.game:
+                self.apply_demon_fear()
                 collision_check = []
                 for ghost_dim in self.ghost_draw:
                     hit_dist = self.cell_size * 0.7
