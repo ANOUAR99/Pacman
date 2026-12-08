@@ -1,19 +1,41 @@
 NAME = pac-man.py
-PYTHON = python3
 CONFIG = config.json
 RELEASE = release
 APP = pacman
-VENV = .venv
-PIP = $(VENV)/bin/pip
-PYTHON_VENV = $(VENV)/bin/python
+MAZE = mazegenerator
+UV = uv
 
 all: run
 
-package: install
-	@echo "Installing PyInstaller..."
-	@$(PIP) install -q pyinstaller
+install: check-uv
+	@echo "Syncing dependencies..."
+	@$(UV) sync --quiet
+
+run: install
+	@echo "Starting Pac-Man..."
+	@$(UV) run python $(NAME) $(CONFIG)
+
+debug: install
+	@$(UV) run python -m pdb $(NAME) $(CONFIG)
+
+lint: install
+	@echo "Running Flake8..."
+	@$(UV) run flake8 --exclude $(MAZE) src/ $(NAME)
+	@echo "Running Mypy..."
+	@$(UV) run mypy --warn-return-any \
+		--warn-unused-ignores --ignore-missing-imports \
+		--disallow-untyped-defs --check-untyped-defs \
+		--exclude $(MAZE) src/ $(NAME)
+
+lint-strict: install
+	@echo "Running Flake8..."
+	@$(UV) run flake8 --exclude $(MAZE) src/ $(NAME)
+	@echo "Running Mypy (strict)..."
+	@$(UV) run mypy --strict --exclude $(MAZE) src/ $(NAME)
+
+package: lint
 	@echo "Building executable..."
-	@$(PYTHON_VENV) -m PyInstaller --noconfirm --clean --onefile \
+	@$(UV) run --with pyinstaller pyinstaller --noconfirm --clean --onefile \
 		--add-data "src/assets:src/assets" \
 		--name $(APP) $(NAME)
 	@echo "Creating release folder..."
@@ -23,44 +45,15 @@ package: install
 	@cd $(RELEASE) && zip -qr $(APP)-linux.zip $(APP)
 	@echo "Package ready: $(RELEASE)/$(APP)-linux.zip"
 
-install: requirements.txt
-	@if [ ! -d "$(VENV)" ] || [ requirements.txt -nt "$(VENV)" ]; then \
-		echo "Installing dependencies quietly... (This may take a moment)"; \
-		$(PYTHON) -m venv $(VENV); \
-		$(PIP) install -q --upgrade pip; \
-		$(PIP) install -q -r requirements.txt; \
-		touch $(VENV); \
-	else \
-		echo "Packages are up to date."; \
-	fi
-
-run: install
-	@echo "Starting Pac-Man..."
-	$(PYTHON_VENV) $(NAME) $(CONFIG)
-
-debug: install
-	$(PYTHON_VENV) -m pdb $(NAME) $(CONFIG)
-
 clean:
 	@echo "Sweeping cache files..."
-	@rm -rf .pytest_cache
-	@rm -rf .mypy_cache
-	@rm -rf __pycache__
+	@rm -rf .pytest_cache .mypy_cache
 	@find . -type d -name "__pycache__" -exec rm -rf {} +
-
-lint: install
-	@echo "Running Flake8..."
-	@$(PYTHON_VENV) -m flake8 src/
-	@echo "Running Mypy..."
-	@$(PYTHON_VENV) -m mypy --warn-return-any\
-	 --warn-unused-ignores --ignore-missing-imports\
-	  --disallow-untyped-defs --check-untyped-defs\
-	  --follow-imports=skip src/
 
 fclean: clean
 	@echo "Sweeping virtual environment and build files..."
-	@rm -rf $(VENV) build dist $(RELEASE)
+	@rm -rf .venv build dist $(RELEASE) $(APP).spec
 
 re: fclean all
 
-.PHONY: all install run package debug clean lint fclean re
+.PHONY: all check-uv install run debug lint lint-strict package clean fclean re

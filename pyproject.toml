@@ -1,10 +1,21 @@
 [project]
 name = "pacman"
 version = "0.1.0"
-description = "Add your description here"
+description = "A Pac-Man game in Python with pygame, using only MLX-equivalent drawing functions"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "pydantic>=2.13.5",
     "pygame>=2.6.1",
 ]
+
+[dependency-groups]
+dev = [
+    "flake8",
+    "mypy",
+    "pytest",
+]
+
+[[tool.mypy.overrides]]
+module = ["mazegenerator", "mazegenerator.*"]
+follow_imports = "silent"
