@@ -9,8 +9,8 @@ import time
 
 class PacmanUI:
     def __init__(self) -> None:
-        if len(sys.argv) < 2:
-            print("Not enough args")
+        if len(sys.argv) != 2:
+            print("Usage: python3 pac-man.py config.json")
             sys.exit(1)
         pygame.init()
         self.last_update = pygame.time.get_ticks()
@@ -40,11 +40,10 @@ class PacmanUI:
         self.dot_path = self.project_root / "src" / "assets" / "dot.png"
         r_config = read_config(path)
         c_config = remove_comments(r_config)
-        config = parse_config(c_config)
-        if not config:
-            print("Wrong config")
-            sys.exit(1)
-        self.config: Config = config
+        self.config: Config = parse_config(c_config)
+        if Path(self.config.highscore_filename).name == Path(path).name:
+            print("highscore_filename is the config file, using default")
+            self.config.highscore_filename = "highscores.json"
         self.game: Game | None = None
         self.maze_surface: pygame.surface.Surface = pygame.surface.Surface(
             (1, 1)
@@ -392,7 +391,7 @@ class PacmanUI:
                     if event.key == pygame.K_BACKSPACE:
                         self.name = self.name[:-1]
                     elif event.key == pygame.K_RETURN:
-                        if not self.name:
+                        if not self.name.strip():
                             self.name = "PLAYER"
                         self.game.high_scores.add_score(
                             self.name, self.game.player.score
@@ -400,8 +399,12 @@ class PacmanUI:
                         self.game.high_scores.save()
                         self.state = "MAIN_MENU"
                     else:
-                        if event.unicode.isalnum() and len(self.name) < 10:
-                            self.name += event.unicode.upper()
+                        if (
+                            event.unicode.isalnum() or event.unicode == " "
+                        ) and len(self.name) < 10:
+                            self.name = (
+                                self.name + event.unicode.upper()
+                            )[:10]
 
     def draw_game(self) -> None:
         assert self.game is not None

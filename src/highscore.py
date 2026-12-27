@@ -27,55 +27,51 @@ class HighScore:
         if len(self.scores) > 10:
             self.scores.pop()
 
+    @staticmethod
+    def is_valid(entry: object) -> bool:
+        """Return True if a loaded entry is a usable high score."""
+        if not isinstance(entry, dict):
+            return False
+        name = entry.get("name")
+        score = entry.get("score")
+        if not isinstance(name, str) or len(name) > 10:
+            return False
+        if not name.replace(" ", "").isalnum():
+            return False
+        return type(score) is int and score >= 0
+
     def load(self) -> None:
-        """Load high scores from the JSON file."""
+        """Load high scores, skipping the entries that are not valid."""
+        self.scores = []
         try:
-            loaded_scores: list[Score] = []
-
-            with open(self.filename, "r") as file:
+            with open(self.filename, "r", encoding="utf-8") as file:
                 data = json.load(file)
+        except FileNotFoundError:
+            return
+        except (OSError, ValueError, RecursionError) as error:
+            print(f"Could not read high scores: {error}")
+            return
 
-                if not isinstance(data, list):
-                    self.scores = []
-                    return
+        if not isinstance(data, list):
+            print("Invalid high-score file: expected a list")
+            return
 
-                for entry in data:
-                    if not isinstance(entry, dict):
-                        self.scores = []
-                        return
+        for entry in data:
+            if self.is_valid(entry):
+                self.scores.append(Score(entry["name"], entry["score"]))
+            else:
+                print("Skipping an invalid high-score entry")
 
-                    if "name" not in entry or "score" not in entry:
-                        self.scores = []
-                        return
-
-                    name = entry["name"]
-                    score = entry["score"]
-
-                    if not isinstance(name, str):
-                        self.scores = []
-                        return
-
-                    if not isinstance(score, int) or score < 0:
-                        self.scores = []
-                        return
-
-                    if len(name) > 10 or not name.replace(" ", "").isalnum():
-                        self.scores = []
-                        return
-                    loaded_scores.sort(key=lambda x: x.score, reverse=True)
-                    if len(loaded_scores) > 10:
-                        loaded_scores = loaded_scores[:10]
-                    loaded_scores.append(Score(name, score))
-
-                self.scores = loaded_scores
-
-        except (FileNotFoundError, json.JSONDecodeError):
-            self.scores = []
+        self.scores.sort(key=lambda x: x.score, reverse=True)
+        self.scores = self.scores[:10]
 
     def save(self) -> None:
         """Dump high scores to the JSON file."""
         json_scores = []
         for x in self.scores:
             json_scores.append({"name": x.name, "score": x.score})
-        with open(self.filename, "w") as file:
-            json.dump(json_scores, file)
+        try:
+            with open(self.filename, "w", encoding="utf-8") as file:
+                json.dump(json_scores, file)
+        except (OSError, ValueError) as error:
+            print(f"Could not save high scores: {error}")

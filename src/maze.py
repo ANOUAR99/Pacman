@@ -1,6 +1,7 @@
 from mazegenerator import MazeGenerator
 from src.config import Config
 import random
+import sys
 
 
 class Maze:
@@ -15,7 +16,11 @@ class Maze:
         config: Config,
     ) -> None:
         """Generate a maze with the given dimensions and seed."""
-        generator = MazeGenerator(size=(width, height), seed=seed)
+        try:
+            generator = MazeGenerator(size=(width, height), seed=seed)
+        except Exception as error:
+            print(f"Maze generator failed: {error}")
+            sys.exit(1)
         self.config = config
         self.grid = generator.maze
         self.entry = generator.maze_entry
