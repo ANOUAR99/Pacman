@@ -41,7 +41,7 @@ package: lint
 	@echo "Creating release folder..."
 	@rm -rf $(RELEASE)
 	@mkdir -p $(RELEASE)/$(APP)
-	@cp dist/$(APP) $(CONFIG) README.md play.sh $(RELEASE)/$(APP)/
+	@cp dist/$(APP) $(CONFIG) INSTRUCTIONS.txt play.sh $(RELEASE)/$(APP)/
 	@cd $(RELEASE) && zip -qr $(APP)-linux.zip $(APP)
 	@echo "Package ready: $(RELEASE)/$(APP)-linux.zip"
 

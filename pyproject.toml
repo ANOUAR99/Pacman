@@ -5,6 +5,7 @@ description = "A Pac-Man game in Python with pygame, using only MLX-equivalent d
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
+    "mazegenerator>=1.2.1",
     "pydantic>=2.13.5",
     "pygame>=2.6.1",
 ]

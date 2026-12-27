@@ -51,11 +51,6 @@ class PacmanUI:
         self.grid: list[list[int]] = []
         self.running = True
         self.state = "MAIN_MENU"
-        self.font = pygame.font.Font(self.font_path, self.screen_height // 30)
-        self.bfont = pygame.font.Font(self.font_path, self.screen_height // 16)
-        self.small_font = pygame.font.Font(
-            self.font_path, self.screen_height // 40
-        )
         self.maze_width = 0
         self.maze_height = 0
         self.maze_left_edge = 0
@@ -92,6 +87,15 @@ class PacmanUI:
         self.pac_draw: tuple[float, float] = (0.0, 0.0)
         self.ghost_draw: list[tuple[float, float]] = []
         try:
+            self.font = pygame.font.Font(
+                self.font_path, self.screen_height // 30
+            )
+            self.bfont = pygame.font.Font(
+                self.font_path, self.screen_height // 16
+            )
+            self.small_font = pygame.font.Font(
+                self.font_path, self.screen_height // 40
+            )
             self.pause_img = pygame.image.load(str(self.pause_path))
             self.main_img = pygame.image.load(str(self.main_path))
             self.gameover_img = pygame.image.load(str(self.gameover_path))
@@ -100,8 +104,8 @@ class PacmanUI:
                 pygame.image.load(str(self.cherry_path)),
                 self.screen_height // 16,
             )
-        except FileNotFoundError:
-            print("File not Found")
+        except BaseException as error:
+            print(f"File Import Error: {error}")
             sys.exit(1)
         self.name = ""
         self.highscores: HighScore | None = None
@@ -402,9 +406,9 @@ class PacmanUI:
                         if (
                             event.unicode.isalnum() or event.unicode == " "
                         ) and len(self.name) < 10:
-                            self.name = (
-                                self.name + event.unicode.upper()
-                            )[:10]
+                            self.name = (self.name + event.unicode.upper())[
+                                :10
+                            ]
 
     def draw_game(self) -> None:
         assert self.game is not None
@@ -801,10 +805,8 @@ class PacmanUI:
             if not ghost.eaten_time:
                 if (
                     self.demon_on
-                    and abs(ghost_x - self.player_x)
-                    < self.demon_range
-                    and abs(ghost_y - self.player_y)
-                    < self.demon_range
+                    and abs(ghost_x - self.player_x) < self.demon_range
+                    and abs(ghost_y - self.player_y) < self.demon_range
                 ):
                     ghost.frighten()
                 elif not self.game.frightened_start:
@@ -874,8 +876,3 @@ class PacmanUI:
                         )
                 self.known_lives = self.game.player.lives
         pygame.quit()
-
-
-if __name__ == "__main__":
-    pacman = PacmanUI()
-    pacman.run()

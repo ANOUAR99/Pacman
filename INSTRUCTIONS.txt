@@ -1,0 +1,80 @@
+42 PAC-MAN
+==========
+ 
+START THE GAME (Linux)
+----------------------
+Open a terminal in this folder and run:
+ 
+    ./play.sh
+ 
+To use your own configuration file:
+ 
+    ./pacman my_config.json
+ 
+If you see "Permission denied", run this once, then try again:
+ 
+    chmod +x pacman play.sh
+ 
+ 
+GOAL
+----
+Eat every dot to finish a level. There are 10 levels.
+The big dots in the corners let you eat the ghosts for 10 seconds.
+You lose a life when a ghost touches you.
+The game ends when you have no lives left or the time runs out.
+ 
+ 
+CONTROLS
+--------
+Menus     UP / DOWN       choose
+          ENTER           confirm
+          ESC             go back (highscores, instructions)
+ 
+In game   ARROWS or WASD  move
+          ESC             pause (resume or quit to the main menu)
+ 
+Game end  type your name (10 characters at most: letters, digits,
+          spaces), then press ENTER to save your score
+ 
+ 
+MAIN MENU OPTIONS
+-----------------
+PLAY THE GAME        start a new game
+VIEW HIGHSCORES      show the 10 best scores
+CHECK INSTRUCTIONS   show a short reminder of the rules
+LEAVE THE GAME       close the game
+ 
+ 
+CHEAT MODE (for evaluation)
+---------------------------
+Press C during a game to turn it on or off. While it is on:
+ 
+G   invincible on/off
+N   go to the next level
+L   one extra life
+X   demon mode on/off (ghosts close to you can be eaten)
+ 
+ 
+CONFIGURATION
+-------------
+Edit config.json with any text editor, then start the game again.
+Lines starting with # are comments and are ignored.
+ 
+Key                      Default          Allowed
+highscore_filename       highscores.json  any file name
+width                    7                5 to 60
+height                   5                5 to 40
+lives                    3                1 to 99
+pacgum (or pacgums)      42               1 or more
+points_per_pacgum        10               1 to 100000
+points_per_super_pacgum  50               1 to 100000
+points_per_ghost         200              1 to 100000
+seed                     42               0 or more (0 = random maze)
+level_max_time           90               1 to 3600 (seconds)
+ 
+The seed only sets the maze of level 1. The next levels are random.
+If a key is missing or wrong, the game prints a message in the
+terminal and uses the default value.
+ 
+Highscores are saved in this folder, in highscores.json.
+Delete that file to reset them.
