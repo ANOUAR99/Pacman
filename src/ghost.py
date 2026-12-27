@@ -1,3 +1,5 @@
+"""Define the ghosts and how they move."""
+
 from src.maze import Maze
 import time
 from collections import deque
@@ -62,8 +64,17 @@ class Ghost:
     def find_target(
         self, maze: Maze, target_x: int, target_y: int, max_range: int
     ) -> str | None:
-        """Return the first move toward the target if it is within
-        max_range steps along the maze, otherwise None."""
+        """Return the first move toward the target.
+
+        Args:
+            maze: The maze to search.
+            target_x: The column of the target.
+            target_y: The row of the target.
+            max_range: How many steps away the target can be.
+
+        Returns:
+            The direction to take, or None if the target is too far.
+        """
         DIRECTIONS = {"N": (0, -1), "S": (0, 1), "E": (1, 0), "W": (-1, 0)}
         start = (self.x, self.y)
         target = (target_x, target_y)

@@ -1,3 +1,5 @@
+"""Load, store and save the high scores."""
+
 import json
 
 from dataclasses import dataclass

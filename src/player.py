@@ -1,3 +1,5 @@
+"""Define the Pac-Man player."""
+
 from src.maze import Maze
 
 

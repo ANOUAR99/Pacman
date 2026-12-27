@@ -1,3 +1,5 @@
+"""Read, clean and validate the game configuration file."""
+
 import json
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 

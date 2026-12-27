@@ -1,3 +1,5 @@
+"""Hold the game state and apply the rules."""
+
 from src.config import Config
 from src.maze import Maze
 from src.player import Player
@@ -106,6 +108,7 @@ class Game:
         self.collect_items()
 
     def reset(self) -> None:
+        """Put the player back in the middle of the maze."""
         width = self.config.width // 2
         height = self.config.height // 2
         if self.config.width % 2 == 0:
@@ -169,6 +172,7 @@ class Game:
             self.game_over = True
 
     def move_ghosts(self) -> None:
+        """Move every ghost that has not been eaten by one step."""
         for ghost in self.ghosts:
             if ghost.eaten_time is not None:
                 continue

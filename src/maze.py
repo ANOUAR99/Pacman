@@ -1,3 +1,5 @@
+"""Build the maze and place the Pac-Gums in it."""
+
 from mazegenerator import MazeGenerator
 from src.config import Config
 import random

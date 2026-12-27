@@ -1,3 +1,5 @@
+"""Draw the game with pygame and handle the player input."""
+
 import pygame
 import sys
 from .highscore import HighScore
@@ -8,7 +10,10 @@ import time
 
 
 class PacmanUI:
+    """Display the game and move between its screens."""
+
     def __init__(self) -> None:
+        """Open the window, read the configuration and load the images."""
         if len(sys.argv) != 2:
             print("Usage: python3 pac-man.py config.json")
             sys.exit(1)
@@ -139,6 +144,15 @@ class PacmanUI:
     def rotate(
         self, image: pygame.surface.Surface, direction: str
     ) -> pygame.surface.Surface:
+        """Return a copy of a square image turned to face a direction.
+
+        Args:
+            image: The image to turn, drawn facing east.
+            direction: The direction to face: "N", "E", "S" or "W".
+
+        Returns:
+            The turned image.
+        """
         img_cords = image.get_width(), image.get_height()
         new_img = pygame.surface.Surface(
             (img_cords[0], img_cords[1]), pygame.SRCALPHA
@@ -165,6 +179,15 @@ class PacmanUI:
     def shrink(
         self, image: pygame.surface.Surface, size: int
     ) -> pygame.surface.Surface:
+        """Return a square copy of an image resized to the given size.
+
+        Args:
+            image: The image to resize.
+            size: The width and height of the new image, in pixels.
+
+        Returns:
+            The resized image.
+        """
         new_img = pygame.surface.Surface((size, size), pygame.SRCALPHA)
         img_cords = (image.get_width(), image.get_height())
         for ty in range(size):
@@ -176,6 +199,7 @@ class PacmanUI:
         return new_img
 
     def draw_maze(self) -> None:
+        """Draw the walls of the current maze on the maze surface."""
         assert self.game is not None
         self.maze_surface.fill((40, 40, 40))
         for y, row in enumerate(self.game.maze.grid):
@@ -201,6 +225,7 @@ class PacmanUI:
                         self.maze_surface.set_at((px, py + i), color)
 
     def handle_events(self) -> None:
+        """Read the keyboard and window events for the current screen."""
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
@@ -411,6 +436,7 @@ class PacmanUI:
                             ]
 
     def draw_game(self) -> None:
+        """Draw the maze, the dots, the ghosts, Pac-Man and the HUD."""
         assert self.game is not None
         self.ghost_draw = []
         self.screen.fill((0, 0, 0))
@@ -588,6 +614,7 @@ class PacmanUI:
         )
 
     def render(self) -> None:
+        """Draw the current screen and refresh the window."""
         if self.state == "MAIN_MENU":
             self.screen.blit(self.main_img, (0, 0))
             title = self.bfont.render("42 PAC-MAN", True, (220, 220, 100))
@@ -798,6 +825,7 @@ class PacmanUI:
         pygame.display.flip()
 
     def apply_demon_fear(self) -> None:
+        """Frighten the ghosts close to Pac-Man in demon mode."""
         assert self.game is not None
         for ghost in self.game.ghosts:
             ghost_x = self.maze_left_edge + ghost.x * self.cell_size
@@ -813,6 +841,7 @@ class PacmanUI:
                     ghost.recover()
 
     def run(self) -> None:
+        """Run the main loop until the player leaves the game."""
         while self.running:
             self.handle_events()
             if self.state == "PLAYING" and self.game:
